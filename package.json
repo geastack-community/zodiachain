@@ -1,0 +1,49 @@
+{
+  "name": "@geastack-community/zodiachain",
+  "version": "0.0.1",
+  "description": "Geajs to GeaStack",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "pnpm build:js && pnpm build:dts",
+    "build:js": "esbuild src/index.ts --bundle --packages=external --minify --format=cjs --outfile=dist/index.cjs && esbuild src/index.ts --bundle --packages=external --minify --format=esm --outfile=dist/index.js",
+    "build:dts": "dts-bundle-generator -o dist/index.d.ts src/index.ts --no-check",
+    "test": "node --import tsx --test tests/**/*.test.ts",
+    "prepublishOnly": "pnpm build"
+  },
+  "keywords": [
+    "zodiachain",
+    "transpile",
+    "geajs",
+    "geastack",
+    "gea"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "@babel/core": "8.0.9",
+    "@babel/generator": "^8.0.6",
+    "@babel/parser": "^8.0.8",
+    "@babel/traverse": "^8.0.7",
+    "@babel/types": "^8.0.8",
+    "@geajs/core": "^1.5.1",
+    "tsx": "^4.0.0"
+  },
+  "dependencies": {
+    "@geastack/compiler": "^1.0.46"
+  }
+}
