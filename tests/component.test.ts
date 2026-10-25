@@ -29,9 +29,8 @@ function testClassTransform(source: string, customState: any = {}) {
       if (!hasCalledImportDeclPre) {
         IMPORTS.set(state.filename, {
           specifiers: [],
-          require: {
-            noreactive: false,
-            reactive: false
+          classes: {
+            components: []
           }
         });
       }
