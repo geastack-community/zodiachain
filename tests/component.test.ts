@@ -102,7 +102,7 @@ class MyComponent extends ReactiveComponent {
       assert.strictEqual(result, expectedCode);
     })
 
-    it("is dynamic and is element's content itself", () => {
+    it("is element's content itself", () => {
       const code = `
       import { Component } from '@geajs/core';
       const name = 'John Doe';
@@ -120,6 +120,56 @@ const name = 'John Doe';
 class MyComponent extends ReactiveComponent {
   template() {
     return <div>{name}</div>;
+  }
+}`;
+
+      const result = testClassTransform(code);
+
+      assert.strictEqual(result, expectedCode);
+    })
+
+    it("has spread attribute", () => {
+      const code = `
+      import { Component } from '@geajs/core';
+      class MyComponent extends Component {
+          template(props) {
+              return (
+                  <div {...props}>zodiachain</div>
+              )
+          }
+      }
+      `;
+
+      const expectedCode = `import { Component } from '@geastack/core';
+class MyComponent extends ReactiveComponent {
+  template(props) {
+    return <div {...props}>zodiachain</div>;
+  }
+}`;
+
+      const result = testClassTransform(code);
+
+      assert.strictEqual(result, expectedCode);
+    })
+
+    it("contains elements whose first character is a capital letter", () => {
+      const code = `
+      import { Component } from '@geajs/core';
+      import { Custom } from '@stranger/custom';
+      class MyComponent extends Component {
+          template() {
+              return (
+                  <Custom>zodiachain</Custom>
+              )
+          }
+      }
+      `;
+
+      const expectedCode = `import { Component } from '@geastack/core';
+import { Custom } from '@stranger/custom';
+class MyComponent extends ReactiveComponent {
+  template() {
+    return <Custom>zodiachain</Custom>;
   }
 }`;
 
