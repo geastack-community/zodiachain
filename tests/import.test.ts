@@ -58,6 +58,4 @@ describe("Import Tranpilation Test", {}, () => {
         assert.strictEqual(result, expectedCode);
     })
   })
-
-
 })

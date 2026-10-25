@@ -1,4 +1,4 @@
-import { it, beforeEach } from 'node:test';
+import { it, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import * as parser from '@babel/parser';
 import traverse from '@babel/traverse';
@@ -74,20 +74,22 @@ it("should not replace it with a `ReactiveComponent` if it is static", () => {
     assert.strictEqual(result, expectedCode);
 })
 
-it("should replace it with a `ReactiveComponent` if it is dynamic", () => {
-    const code = `
-    import { Component } from '@geajs/core';
-    const name = 'John Doe';
-    class MyComponent extends Component {
-        template() {
-            return (
-                <div>I am {name}. <span>GeaStack</span></div>
-            )
-        }
-    }
-    `;
+describe("Dynamic Component Test", {}, () => {
+  describe("should replace it with a `ReactiveComponent` when", () => {
+    it("is contained within the element's content", () => {
+      const code = `
+      import { Component } from '@geajs/core';
+      const name = 'John Doe';
+      class MyComponent extends Component {
+          template() {
+              return (
+                  <div>I am {name}. <span>GeaStack</span></div>
+              )
+          }
+      }
+      `;
 
-    const expectedCode = `import { Component } from '@geastack/core';
+      const expectedCode = `import { Component } from '@geastack/core';
 const name = 'John Doe';
 class MyComponent extends ReactiveComponent {
   template() {
@@ -95,7 +97,35 @@ class MyComponent extends ReactiveComponent {
   }
 }`;
 
-    const result = testClassTransform(code);
+      const result = testClassTransform(code);
 
-    assert.strictEqual(result, expectedCode);
+      assert.strictEqual(result, expectedCode);
+    })
+
+    it("is dynamic and is element's content itself", () => {
+      const code = `
+      import { Component } from '@geajs/core';
+      const name = 'John Doe';
+      class MyComponent extends Component {
+          template() {
+              return (
+                  <div>{name}</div>
+              )
+          }
+      }
+      `;
+
+      const expectedCode = `import { Component } from '@geastack/core';
+const name = 'John Doe';
+class MyComponent extends ReactiveComponent {
+  template() {
+    return <div>{name}</div>;
+  }
+}`;
+
+      const result = testClassTransform(code);
+
+      assert.strictEqual(result, expectedCode);
+    })
+  })
 })
