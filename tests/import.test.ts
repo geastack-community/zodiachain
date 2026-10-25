@@ -70,7 +70,7 @@ function testImportTransform(source: string, customState: any = {}) {
 
 describe("Import Tranpilation Test", {}, () => {
   describe("Pre Stage", {}, () => {
-    it("should have been replaced at the pre stage", () => {
+    it("should have been replaced", () => {
         const code = `
         import { Component, Store } from '@geajs/core';
         class Foo extends Component {}
