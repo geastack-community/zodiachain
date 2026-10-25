@@ -11,9 +11,8 @@ export const import_decl_pre = (path: NodePath<t.ImportDeclaration>, state: Trav
         if (IMPORT === undefined) {
             IMPORTS.set(filename, {
                 specifiers: path.node.specifiers,
-                require: {
-                    noreactive: true,
-                    reactive: true
+                classes: {
+                    components: []
                 }
             });
         } else {
@@ -22,6 +21,10 @@ export const import_decl_pre = (path: NodePath<t.ImportDeclaration>, state: Trav
 
         path.node.source.value = '@geastack/core'
     }
+}
+
+export const import_decl = (path: NodePath<t.ImportDeclaration>, state: TraverseState) => {
+
 }
 
 export interface StandardisedImportSpecifier {

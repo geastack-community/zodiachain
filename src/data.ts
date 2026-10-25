@@ -2,8 +2,10 @@ import { ImportDefaultSpecifier, ImportNamespaceSpecifier, ImportSpecifier } fro
 
 export const IMPORTS: Map<string, {
     specifiers: (ImportSpecifier | ImportDefaultSpecifier | ImportNamespaceSpecifier)[],
-    require: {
-        noreactive: boolean,
-        reactive: boolean
+    classes: {
+        components: {
+            name: string | null,
+            isReactive: boolean
+        }[]
     }
 }> = new Map();
