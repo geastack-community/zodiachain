@@ -39,8 +39,9 @@ export function zodiachainPlugin() {
                   const filename = state.filename;
                   IMPORTS.set(filename, {
                     specifiers: [],
-                    classes: {
-                      components: []
+                    require: {
+                      noreactive: false,
+                      reactive: false
                     }
                   })
                 }
