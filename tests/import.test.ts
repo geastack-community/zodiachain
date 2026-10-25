@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { it, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import * as parser from '@babel/parser';
 import traverse from '@babel/traverse';
@@ -44,14 +44,20 @@ function testImportTransform(source: string, customState: any = {}) {
   }, source).code.trim();
 }
 
-test("should have been replaced at the pre stage", () => {
-    const code = `
-    import { Component, Store } from '@geajs/core';
-    `;
+describe("Import Tranpilation Test", {}, () => {
+  describe("Pre Stage", {}, () => {
+    it("should have been replaced at the pre stage", () => {
+        const code = `
+        import { Component, Store } from '@geajs/core';
+        `;
 
-    const expectedCode = `import { Component, Store } from '@geastack/core';`;
+        const expectedCode = `import { Component, Store } from '@geastack/core';`;
 
-    const result = testImportTransform(code);
+        const result = testImportTransform(code);
 
-    assert.strictEqual(result, expectedCode);
+        assert.strictEqual(result, expectedCode);
+    })
+  })
+
+
 })

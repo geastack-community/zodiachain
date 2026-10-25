@@ -1,4 +1,4 @@
-import test, { beforeEach } from 'node:test';
+import { it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import * as parser from '@babel/parser';
 import traverse from '@babel/traverse';
@@ -52,7 +52,7 @@ beforeEach((_) => {
     IMPORTS.clear();
 })
 
-test("should not replace it with a `ReactiveComponent` if it is static", () => {
+it("should not replace it with a `ReactiveComponent` if it is static", () => {
     const code = `
     class MyComponent extends Component {
         template() {
@@ -74,7 +74,7 @@ test("should not replace it with a `ReactiveComponent` if it is static", () => {
     assert.strictEqual(result, expectedCode);
 })
 
-test("should replace it with a `ReactiveComponent` if it is dynamic", () => {
+it("should replace it with a `ReactiveComponent` if it is dynamic", () => {
     const code = `
     import { Component } from '@geajs/core';
     const name = 'John Doe';
