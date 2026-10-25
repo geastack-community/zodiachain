@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import * as parser from '@babel/parser';
 import traverse from '@babel/traverse';
 import generate from '@babel/generator';
+import * as t from '@babel/types';
 import { class_decl } from '../src/class';
-import { import_decl_pre } from '../src/import';
+import { getImport, import_decl_enter, import_decl_exit, Specifier } from '../src/import';
 import { IMPORTS } from '../src/data';
 
 function testClassTransform(source: string, customState: any = {}) {
@@ -16,23 +17,47 @@ function testClassTransform(source: string, customState: any = {}) {
   });
 
   traverse(ast, {
-    Program(path, state) {
-      let hasCalledImportDeclPre = false;
+    Program: {
+      enter(path, state) {
+        let hasCalledImportDeclPre = false;
 
-      path.traverse({
-        ImportDeclaration(innerPath) {
-          hasCalledImportDeclPre = true;
-          import_decl_pre(innerPath, state);
-        }
-      }, state);
-
-      if (!hasCalledImportDeclPre) {
-        IMPORTS.set(state.filename, {
-          specifiers: [],
-          classes: {
-            components: []
+        path.traverse({
+          ImportDeclaration(path, state) {
+            hasCalledImportDeclPre = true;
+            import_decl_enter(path, state);
           }
-        });
+        }, state)
+
+        if (!hasCalledImportDeclPre) {
+          const filename = state.filename;
+          IMPORTS.set(filename, {
+            specifiers: [],
+            require: {
+              noreactive: false,
+              reactive: false
+            }
+          })
+        }
+      },
+      exit(path, state) {
+        path.traverse({
+          ImportDeclaration(path, state) {
+            import_decl_exit(path, state);
+          }
+        }, state);
+
+        const filename = state.filename;
+        const imports = getImport(filename);
+        const specifiers: Specifier[] = [];
+        if (imports.require.noreactive) specifiers.push(t.importSpecifier(t.identifier("Component"), t.identifier("Component")));
+        if (imports.require.reactive) specifiers.push(t.importSpecifier(t.identifier("ReactiveComponent"), t.identifier("ReactiveComponent")));
+        if (specifiers.length > 0) {
+          const importNode = t.importDeclaration(
+            specifiers,
+            t.stringLiteral("@geastack/core")
+          )
+          path.node.body.unshift(importNode);
+        }
       }
     },
     ClassDeclaration(path, state) {
@@ -53,6 +78,7 @@ beforeEach((_) => {
 
 it("should not replace it with a `ReactiveComponent` if it is static", () => {
     const code = `
+    import { Component } from '@geajs/core';
     class MyComponent extends Component {
         template() {
             return (
@@ -62,14 +88,15 @@ it("should not replace it with a `ReactiveComponent` if it is static", () => {
     }
     `;
 
-    const expectedCode = `class MyComponent extends Component {
+    const expectedCode = `import { Component } from '@geastack/core';
+class MyComponent extends Component {
   template() {
     return <div>I am John Doe. <span>GeaStack</span></div>;
   }
 }`;
 
     const result = testClassTransform(code);
-    console.dir(Object.fromEntries(IMPORTS), { depth: null, colors: true });
+    //console.dir(Object.fromEntries(IMPORTS), { depth: null, colors: true });
     assert.strictEqual(result, expectedCode);
 })
 
@@ -88,7 +115,7 @@ describe("Dynamic Component Test", {}, () => {
       }
       `;
 
-      const expectedCode = `import { Component } from '@geastack/core';
+      const expectedCode = `import { ReactiveComponent } from '@geastack/core';
 const name = 'John Doe';
 class MyComponent extends ReactiveComponent {
   template() {
@@ -114,7 +141,7 @@ class MyComponent extends ReactiveComponent {
       }
       `;
 
-      const expectedCode = `import { Component } from '@geastack/core';
+      const expectedCode = `import { ReactiveComponent } from '@geastack/core';
 const name = 'John Doe';
 class MyComponent extends ReactiveComponent {
   template() {
@@ -139,7 +166,7 @@ class MyComponent extends ReactiveComponent {
       }
       `;
 
-      const expectedCode = `import { Component } from '@geastack/core';
+      const expectedCode = `import { ReactiveComponent } from '@geastack/core';
 class MyComponent extends ReactiveComponent {
   template(props) {
     return <div {...props}>zodiachain</div>;
@@ -164,7 +191,7 @@ class MyComponent extends ReactiveComponent {
       }
       `;
 
-      const expectedCode = `import { Component } from '@geastack/core';
+      const expectedCode = `import { ReactiveComponent } from '@geastack/core';
 import { Custom } from '@stranger/custom';
 class MyComponent extends ReactiveComponent {
   template() {

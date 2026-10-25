@@ -30,6 +30,9 @@ importers:
       '@geajs/core':
         specifier: ^1.5.1
         version: 1.5.1
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
       tsx:
         specifier: ^4.0.0
         version: 4.23.15

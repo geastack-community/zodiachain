@@ -1,14 +1,7 @@
 import { NodePath } from '@babel/traverse';
 import * as t from '@babel/types';
-import { IMPORTS } from './data';
 import { TraverseState } from './types';
-import { standardiseImportSpecifier } from './import';
-
-function getImport(filename: string) {
-    const IMPORT = IMPORTS.get(filename);
-    if (IMPORT === undefined) throw new Error("A non-existent file was scanned.");
-    return IMPORT;
-}
+import { getImport, standardiseImportSpecifier } from './import';
 
 export const class_decl = (path: NodePath<t.ClassDeclaration>, state: TraverseState) => {
     const superClass = path.get("superClass")
@@ -79,17 +72,12 @@ export const class_decl = (path: NodePath<t.ClassDeclaration>, state: TraverseSt
                 IMPORT.specifiers.forEach((specifier) => {
                     const standardised = standardiseImportSpecifier(specifier)
                     if (arg.isIdentifier() && arg.node.name === standardised.localName) {
-                        if (isReactive && standardised.importedName === "Component") {
-                            arg.replaceWith(t.identifier("ReactiveComponent"));
-                            const id = path.get("id");
-                            let name = null;
-                            if (id.isIdentifier()) {
-                                name = id.get("name");
+                        if (standardised.importedName === "Component") {
+                            if (isReactive) arg.replaceWith(t.identifier("ReactiveComponent"));
+                            IMPORT.require = {
+                                noreactive: IMPORT.require.noreactive || !isReactive,
+                                reactive: IMPORT.require.reactive || isReactive
                             }
-                            IMPORT.classes.components.push({
-                                name,
-                                isReactive
-                            })
                         }
                     }
                 })
@@ -99,17 +87,12 @@ export const class_decl = (path: NodePath<t.ClassDeclaration>, state: TraverseSt
             IMPORT.specifiers.forEach((specifier) => {
                 const standardised = standardiseImportSpecifier(specifier)
                 if (superClass.node.name === standardised.localName) {
-                    if (isReactive && standardised.importedName === "Component") {
-                        superClass.replaceWith(t.identifier("ReactiveComponent"));
-                        const id = path.get("id");
-                        let name = null;
-                        if (id.isIdentifier()) {
-                            name = id.get("name");
+                    if (standardised.importedName === "Component") {
+                        if (isReactive) superClass.replaceWith(t.identifier("ReactiveComponent"));
+                        IMPORT.require = {
+                            noreactive: IMPORT.require.noreactive || !isReactive,
+                            reactive: IMPORT.require.reactive || isReactive
                         }
-                        IMPORT.classes.components.push({
-                            name,
-                            isReactive
-                        })
                     }
                 }
             })
