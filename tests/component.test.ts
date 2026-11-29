@@ -56,6 +56,22 @@ describe('Gea component compatibility transform', () => {
     assert.match(output, /class DynamicView extends _ZodiaReactiveComponent/)
   })
 
+
+  it('recognizes an aliased Gea Component import for reactive subclasses', () => {
+    const output = transform(`
+      import { Component as GeaComponent } from '@geajs/core'
+      class DynamicView extends GeaComponent {
+        template() {
+          return <div>{this.title}</div>
+        }
+      }
+    `)
+
+    assert.ok(output)
+    assert.match(output, /class DynamicView extends _ZodiaReactiveComponent/)
+    assert.match(output, /ReactiveComponent as _ZodiaReactiveComponent/)
+  })
+
   it('does not rewrite a user class that happens to use the old marker name', () => {
     const output = transform(`
       import { Component } from '@geajs/core'
