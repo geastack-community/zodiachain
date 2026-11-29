@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { zodiachainPlugin } from '../src/index'
+import defaultPlugin, { geatscPlugin, zodiachainPlugin } from '../src/index'
 
 function transform(source: string) {
   const plugin = zodiachainPlugin().instantiate(new Map())
@@ -8,6 +8,11 @@ function transform(source: string) {
 }
 
 describe('Gea import compatibility transform', () => {
+  it('exports a factory recognized by the geatsc plugin loader', () => {
+    assert.equal(geatscPlugin, zodiachainPlugin)
+    assert.equal(defaultPlugin, zodiachainPlugin)
+  })
+
   it('rewrites Gea core imports while preserving their imported bindings', () => {
     const output = transform(`
       import { Component, Store } from '@geajs/core'
