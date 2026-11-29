@@ -28,6 +28,13 @@ describe('Gea import compatibility transform', () => {
     assert.ok(loaded)
     const instance = loaded.instantiate(new Map())
     assert.equal(typeof instance.transformSource, 'function')
+
+    const transformed = instance.transformSource?.({
+      fileName: 'src/loader-integration.ts',
+      text: "import { Component } from '@geajs/core'",
+    })
+    assert.ok(transformed)
+    assert.match(transformed, /@geastack\\/core/)
   })
 
   it('creates an instance with the required GeaStack compiler plugin hooks', () => {
