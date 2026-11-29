@@ -9,4 +9,4 @@ const output = join(directory, '..', 'dist', 'index.cjs')
 // For a CommonJS entry, Node exposes module.exports as the namespace default.
 // Export the plugin object itself so the CLI sees the same shape as the ESM
 // factory after instantiation.
-await writeFile(output, "module.exports = require('./index.bundle.cjs').default()\\n")
+await writeFile(output, "module.exports = require('./index.bundle.cjs').default()\n")
