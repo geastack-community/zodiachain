@@ -19,7 +19,7 @@ describe('Gea component compatibility transform', () => {
     `)
 
     assert.ok(output)
-    assert.match(output, /from ["']@geastack\/core["']/)
+    assert.match(output, /from ["']@geastack\\/core["']/)
     assert.match(output, /class StaticView extends Component/)
     assert.doesNotMatch(output, /ReactiveComponent/)
   })
@@ -37,7 +37,7 @@ describe('Gea component compatibility transform', () => {
     assert.ok(output)
     assert.match(output, /ReactiveComponent as _ZodiaReactiveComponent/)
     assert.match(output, /class DynamicView extends _ZodiaReactiveComponent/)
-    assert.match(output, /import \{ Component \} from ["']@geastack\/core["']/)
+    assert.match(output, /import \\{ Component \\} from ["']@geastack\\/core["']/)
   })
 
   it('does not collide with an existing local ReactiveComponent binding', () => {
@@ -54,6 +54,22 @@ describe('Gea component compatibility transform', () => {
     assert.ok(output)
     assert.match(output, /ReactiveComponent as _ZodiaReactiveComponent/)
     assert.match(output, /class DynamicView extends _ZodiaReactiveComponent/)
+  })
+
+  it('does not rewrite a user class that happens to use the old marker name', () => {
+    const output = transform(`
+      import { Component } from '@geajs/core'
+      class DynamicView extends Component {
+        template() {
+          return <div>{this.title}</div>
+        }
+      }
+      class Unrelated extends __ZODIACHAIN_REACTIVE_COMPONENT__ {}
+    `)
+
+    assert.ok(output)
+    assert.match(output, /class DynamicView extends _ZodiaReactiveComponent/)
+    assert.match(output, /class Unrelated extends __ZODIACHAIN_REACTIVE_COMPONENT__/)
   })
 
   it('does not rewrite classes from files that do not import Gea', () => {
