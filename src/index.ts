@@ -24,7 +24,6 @@ export function zodiachainPlugin() {
           }
 
           const state: TraverseState = {
-            filename: fileName,
             hasGeaImport: false,
             specifiers: [],
             defaultImports: [],
