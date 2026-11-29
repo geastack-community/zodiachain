@@ -1,101 +1,78 @@
-import { NodePath } from '@babel/traverse';
-import * as t from '@babel/types';
-import { TraverseState } from './types';
-import { getImport, standardiseImportSpecifier } from './import';
+import { NodePath } from '@babel/traverse'
+import * as t from '@babel/types'
+import { TraverseState } from './types'
+import { getImport, standardiseImportSpecifier } from './import'
+
+export const REACTIVE_COMPONENT_PLACEHOLDER = '__ZODIACHAIN_REACTIVE_COMPONENT__'
 
 export const class_decl = (path: NodePath<t.ClassDeclaration>, state: TraverseState) => {
-    const superClass = path.get("superClass")
-    const filename = state.filename;
+  const superClass = path.get('superClass')
+  if (!superClass.node) return
 
-    if (superClass) {
-        let classType: 'component' | 'store' | 'other' | null = null;
-        let isReactive = false;
+  let classType: 'component' | 'store' | 'other' | null = null
+  let isReactive = false
+  const imports = getImport(state.filename)
 
-        if (superClass.isCallExpression()) {
-            const args = superClass.get("arguments");
-            args.forEach((arg) => {
-                const IMPORT = getImport(filename);
-                IMPORT.specifiers.forEach((specifier) => {
-                    const standardised = standardiseImportSpecifier(specifier)
-                    if (arg.isIdentifier() && arg.node.name === standardised.localName) {
-                        switch (standardised.importedName) {
-                            case "Component": classType = 'component'; break;
-                            case "Store": classType = 'store'; break;
-                            default: classType = 'other'; break;
-                        }
-                    }
-                })
-            })
-        } else if (superClass.isIdentifier()) {
-            const IMPORT = getImport(filename);
-            IMPORT.specifiers.forEach((specifier) => {
-                const standardised = standardiseImportSpecifier(specifier)
-                if (superClass.node.name === standardised.localName) {
-                    switch (standardised.importedName) {
-                        case "Component": classType = 'component'; break;
-                        case "Store": classType = 'store'; break;
-                        default: classType = 'other'; break;
-                    }
-                }
-            })
-        }
+  const identify = (name: string) => {
+    for (const specifier of imports.specifiers) {
+      const standardised = standardiseImportSpecifier(specifier)
+      if (name !== standardised.localName) continue
 
-        if (classType === null) return;
-
-        if (classType === 'component') {
-            path.get("body").get("body").forEach((member) => {
-                if (member.isClassMethod() && member.get("key").isIdentifier({ name: "template" })) {
-                    member.traverse({
-                        JSXExpressionContainer(exprPath) {
-                            if (!exprPath.get("expression").isJSXEmptyExpression()) isReactive = true;
-                        },
-                        JSXSpreadAttribute() {
-                            isReactive = true;
-                        },
-                        JSXOpeningElement(jsxPath) {
-                            const name = jsxPath.get("name");
-                            if (name.isJSXIdentifier() && /^[A-Z]/.test(name.node.name)) {
-                                isReactive = true;
-                            } else if (name.isJSXMemberExpression() || name.isJSXNamespacedName()) {
-                                isReactive = true;
-                            }
-                        }
-                    });
-                }
-            });
-        }
-
-        if (superClass.isCallExpression()) {
-            const args = superClass.get("arguments");
-            args.forEach((arg) => {
-                const IMPORT = getImport(filename);
-                IMPORT.specifiers.forEach((specifier) => {
-                    const standardised = standardiseImportSpecifier(specifier)
-                    if (arg.isIdentifier() && arg.node.name === standardised.localName) {
-                        if (standardised.importedName === "Component") {
-                            if (isReactive) arg.replaceWith(t.identifier("ReactiveComponent"));
-                            IMPORT.require = {
-                                noreactive: IMPORT.require.noreactive || !isReactive,
-                                reactive: IMPORT.require.reactive || isReactive
-                            }
-                        }
-                    }
-                })
-            })
-        } else if (superClass.isIdentifier()) {
-            const IMPORT = getImport(filename);
-            IMPORT.specifiers.forEach((specifier) => {
-                const standardised = standardiseImportSpecifier(specifier)
-                if (superClass.node.name === standardised.localName) {
-                    if (standardised.importedName === "Component") {
-                        if (isReactive) superClass.replaceWith(t.identifier("ReactiveComponent"));
-                        IMPORT.require = {
-                            noreactive: IMPORT.require.noreactive || !isReactive,
-                            reactive: IMPORT.require.reactive || isReactive
-                        }
-                    }
-                }
-            })
-        }
+      if (standardised.importedName === 'Component') classType = 'component'
+      else if (standardised.importedName === 'Store') classType = 'store'
+      else classType = 'other'
+      return
     }
+  }
+
+  if (superClass.isCallExpression()) {
+    for (const arg of superClass.get('arguments')) {
+      if (arg.isIdentifier()) identify(arg.node.name)
+    }
+  } else if (superClass.isIdentifier()) {
+    identify(superClass.node.name)
+  }
+
+  if (classType !== 'component') return
+
+  for (const member of path.get('body').get('body')) {
+    if (!member.isClassMethod() || !member.get('key').isIdentifier({ name: 'template' })) continue
+
+    member.traverse({
+      JSXExpressionContainer(exprPath) {
+        if (!exprPath.get('expression').isJSXEmptyExpression()) isReactive = true
+      },
+      JSXSpreadAttribute() {
+        isReactive = true
+      },
+      JSXOpeningElement(jsxPath) {
+        const name = jsxPath.get('name')
+        if (name.isJSXIdentifier() && /^[A-Z]/.test(name.node.name)) {
+          isReactive = true
+        } else if (name.isJSXMemberExpression() || name.isJSXNamespacedName()) {
+          isReactive = true
+        }
+      },
+    })
+  }
+
+  if (!isReactive) return
+
+  // The final local identifier is allocated at Program exit, where Babel can
+  // account for every binding in the file.
+  if (superClass.isCallExpression()) {
+    for (const arg of superClass.get('arguments')) {
+      if (arg.isIdentifier()) {
+        const standardised = imports.specifiers.some((specifier) => {
+          const item = standardiseImportSpecifier(specifier)
+          return item.importedName === 'Component' && item.localName === arg.node.name
+        })
+        if (standardised) arg.replaceWith(t.identifier(REACTIVE_COMPONENT_PLACEHOLDER))
+      }
+    }
+  } else if (superClass.isIdentifier()) {
+    superClass.replaceWith(t.identifier(REACTIVE_COMPONENT_PLACEHOLDER))
+  }
+
+  imports.require.reactive = true
 }
