@@ -6,5 +6,5 @@ export interface TraverseState {
   hasGeaImport: boolean
   specifiers: Specifier[]
   defaultImports: t.Identifier[]
-  reactiveSuperClasses: NodePath<t.Identifier>[]
+  reactiveSuperClasses: NodePath<t.Expression>[]
 }
