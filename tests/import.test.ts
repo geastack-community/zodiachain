@@ -57,7 +57,9 @@ describe('Gea import compatibility transform', () => {
   it('rejects type-only default imports instead of creating a runtime facade', () => {
     assert.throws(
       () => transform(`import type gea from '@geajs/core'`),
-      /Type-only default imports from @geajs\\/core are not supported/,
+      (error: unknown) =>
+        error instanceof Error &&
+        error.message.includes('Type-only default imports from @geajs/core are not supported'),
     )
   })
 
@@ -65,7 +67,8 @@ describe('Gea import compatibility transform', () => {
     const output = transform(`import type { Component } from '@geajs/core'`)
 
     assert.ok(output)
-    assert.match(output, /import type \\{ Component \\} from ["']@geastack\\/core["']/)
+    assert.ok(output.includes('import type { Component }'))
+    assert.ok(output.includes('@geastack/core'))
     assert.doesNotMatch(output, /const _?gea =/)
   })
 
