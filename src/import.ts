@@ -34,7 +34,7 @@ export const import_decl_enter = (path: NodePath<t.ImportDeclaration>, state: Tr
   // runtime import, so reject it until a type-level mapping is defined.
   if (
     path.node.importKind === 'type' &&
-    path.node.specifiers.some(t.isImportDefaultSpecifier)
+    path.node.specifiers.some((specifier) => t.isImportDefaultSpecifier(specifier))
   ) {
     throw new Error(
       'Type-only default imports from @geajs/core are not supported: the Gea default facade is runtime-only.',
