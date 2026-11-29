@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
@@ -51,6 +52,19 @@ try {
   )
 
   run(['install', '--no-frozen-lockfile'], consumer)
+
+  // A compiler plugin must use the host compiler's public plugin API. Keeping
+  // the compiler as a peer dependency prevents a second, incompatible copy
+  // from being resolved from inside the plugin package.
+  const consumerRequire = createRequire(join(consumer, 'package.json'))
+  const pluginEntry = consumerRequire.resolve('@geastack-community/zodiachain')
+  const pluginRequire = createRequire(pluginEntry)
+  assert.equal(
+    pluginRequire.resolve('@geastack/compiler/plugin'),
+    consumerRequire.resolve('@geastack/compiler/plugin'),
+    'ZodiaChain must resolve the same compiler plugin API as the consumer CLI',
+  )
+
   run([
     'exec',
     'geatsc',
