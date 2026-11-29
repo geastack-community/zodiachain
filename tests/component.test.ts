@@ -19,7 +19,7 @@ describe('Gea component compatibility transform', () => {
     `)
 
     assert.ok(output)
-    assert.match(output, /from ["']@geastack\\/core["']/)
+    assert.match(output, /from ["']@geastack\/core["']/)
     assert.match(output, /class StaticView extends Component/)
     assert.doesNotMatch(output, /ReactiveComponent/)
   })
@@ -37,7 +37,7 @@ describe('Gea component compatibility transform', () => {
     assert.ok(output)
     assert.match(output, /ReactiveComponent as _ZodiaReactiveComponent/)
     assert.match(output, /class DynamicView extends _ZodiaReactiveComponent/)
-    assert.match(output, /import \\{ Component \\} from ["']@geastack\\/core["']/)
+    assert.match(output, /import \\{ Component \\} from ["']@geastack\/core["']/)
   })
 
   it('does not collide with an existing local ReactiveComponent binding', () => {
