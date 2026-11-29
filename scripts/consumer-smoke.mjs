@@ -60,8 +60,8 @@ try {
   const pluginEntry = consumerRequire.resolve('@geastack-community/zodiachain')
   const pluginRequire = createRequire(pluginEntry)
   assert.equal(
-    pluginRequire.resolve('@geastack/compiler/plugin'),
-    consumerRequire.resolve('@geastack/compiler/plugin'),
+    pluginRequire.resolve('@geastack/compiler/dist/plugins/model.js'),
+    consumerRequire.resolve('@geastack/compiler/dist/plugins/model.js'),
     'ZodiaChain must resolve the same compiler plugin API as the consumer CLI',
   )
 
