@@ -7,11 +7,10 @@ settings:
 importers:
 
   .:
-    dependencies:
+    devDependencies:
       '@geastack/compiler':
         specifier: ^1.0.46
         version: 1.0.46
-    devDependencies:
       '@babel/core':
         specifier: 8.0.9
         version: 8.0.9
