@@ -23,8 +23,8 @@ describe('Gea import compatibility transform', () => {
     assert.ok(output)
     assert.match(output, /Component as ViewBase/)
     assert.match(output, /Store as StateBase/)
-    assert.match(output, /from ["']@geastack\\/core["']/)
-    assert.doesNotMatch(output, /@geajs\\/core/)
+    assert.match(output, /from ["']@geastack\/core["']/)
+    assert.doesNotMatch(output, /@geajs\/core/)
   })
 
   it('maps the Gea default export to its documented Component/Store facade', () => {
@@ -43,14 +43,14 @@ describe('Gea import compatibility transform', () => {
   it('rejects namespace imports because the two module namespaces differ', () => {
     assert.throws(
       () => transform(`import * as gea from '@geajs/core'`),
-      /Namespace imports from @geajs\\/core are not supported/,
+      /Namespace imports from @geajs\/core are not supported/,
     )
   })
 
   it('rejects Gea exports without a GeaStack equivalent', () => {
     assert.throws(
       () => transform(`import { createRouter } from '@geajs/core'`),
-      /Unsupported @geajs\\/core export "createRouter"/,
+      /Unsupported @geajs\/core export "createRouter"/,
     )
   })
 
@@ -63,7 +63,7 @@ describe('Gea import compatibility transform', () => {
     `)
 
     assert.ok(output)
-    assert.equal((output.match(/@geastack\\/core/g) ?? []).length, 2)
+    assert.equal((output.match(/@geastack\/core/g) ?? []).length, 2)
   })
 
   it('leaves unrelated modules untouched', () => {
