@@ -18,6 +18,15 @@ describe('Gea import compatibility transform', () => {
     assert.equal(defaultPlugin, zodiachainPlugin)
   })
 
+  it('creates an instance with the required GeaStack compiler plugin hooks', () => {
+    const instance = zodiachainPlugin().instantiate(new Map())
+
+    assert.equal(typeof instance.producers, 'function')
+    assert.equal(typeof instance.lower, 'function')
+    assert.equal(typeof instance.transformSource, 'function')
+    assert.equal(typeof instance.capabilities, 'object')
+  })
+
   it('rewrites supported named imports and preserves aliases', () => {
     const output = transform(`
       import { Component as ViewBase, Store as StateBase } from '@geajs/core'
