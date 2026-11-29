@@ -43,6 +43,7 @@ try {
         '@geastack-community/zodiachain': `file:${packagePath}`,
         '@geastack/compiler': '1.0.69',
         '@geastack/core': '0.1.43',
+        '@geastack/host': '0.1.18',
       },
     }, null, 2) + '\n',
   )
