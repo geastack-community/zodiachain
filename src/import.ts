@@ -29,6 +29,18 @@ export function standardiseImportSpecifier(specifier: Specifier): StandardisedIm
 export const import_decl_enter = (path: NodePath<t.ImportDeclaration>, state: TraverseState) => {
   if (path.node.source.value !== '@geajs/core') return
 
+  // The default-import facade is a runtime value. Converting `import type`
+  // into that facade would silently turn a type-only dependency into a
+  // runtime import, so reject it until a type-level mapping is defined.
+  if (
+    path.node.importKind === 'type' &&
+    path.node.specifiers.some(t.isImportDefaultSpecifier)
+  ) {
+    throw new Error(
+      'Type-only default imports from @geajs/core are not supported: the Gea default facade is runtime-only.',
+    )
+  }
+
   state.hasGeaImport = true
 
   for (const specifier of path.node.specifiers) {
