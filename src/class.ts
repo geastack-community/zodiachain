@@ -7,24 +7,39 @@ export const class_decl = (path: NodePath<t.ClassDeclaration>, state: TraverseSt
   const superClass = path.get('superClass')
   if (!superClass.node) return
 
-  const identify = (name: string): 'component' | 'store' | 'other' | null => {
-    for (const specifier of state.specifiers) {
-      const standardised = standardiseImportSpecifier(specifier)
-      if (name !== standardised.localName) continue
-      if (standardised.importedName === 'Component') return 'component'
-      if (standardised.importedName === 'Store') return 'store'
-      return 'other'
+  const isComponentBase = (expression: NodePath<t.Expression>): boolean => {
+    if (expression.isIdentifier()) {
+      return state.specifiers.some((specifier) => {
+        const imported = standardiseImportSpecifier(specifier)
+        return imported.localName === expression.node.name && imported.importedName === 'Component'
+      })
     }
-    return null
+
+    if (
+      expression.isMemberExpression() &&
+      !expression.node.computed &&
+      expression.get('object').isIdentifier() &&
+      expression.get('property').isIdentifier({ name: 'Component' })
+    ) {
+      const localName = expression.get('object').node.name
+      return state.defaultImports.some((local) => local.name === localName)
+    }
+
+    return false
   }
 
-  let componentPath: NodePath<t.Identifier> | null = null
-  if (superClass.isIdentifier()) {
-    if (identify(superClass.node.name) === 'component') componentPath = superClass
+  let componentPath: NodePath<t.Expression> | null = null
+  if (superClass.isIdentifier() || superClass.isMemberExpression()) {
+    if (isComponentBase(superClass as NodePath<t.Expression>)) {
+      componentPath = superClass as NodePath<t.Expression>
+    }
   } else if (superClass.isCallExpression()) {
     for (const argument of superClass.get('arguments')) {
-      if (argument.isIdentifier() && identify(argument.node.name) === 'component') {
-        componentPath = argument
+      if (
+        (argument.isIdentifier() || argument.isMemberExpression()) &&
+        isComponentBase(argument as NodePath<t.Expression>)
+      ) {
+        componentPath = argument as NodePath<t.Expression>
         break
       }
     }
