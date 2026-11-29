@@ -1,6 +1,6 @@
 # ZodiaChain
 
-> An independent GeaStack Community project. It is not affiliated with, endorsed by, or an official component of the GeaStack project.
+> GeaStack Community is an independent community project and is not affiliated with or endorsed by Gea. Gea has granted permission for the project to use the “GeaStack Community” name and the associated geastack-community domain and package namespace.
 
 ZodiaChain is an experimental GeaStack compiler plugin that helps migrate a limited set of Gea (`@geajs/core`) source patterns to GeaStack (`@geastack/core`).
 
