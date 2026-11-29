@@ -1,4 +1,4 @@
-import { inertPluginInstance, type PluginOptions } from '@geastack/compiler/plugin'
+import { inertPluginInstance, type PluginOptions } from '@geastack/compiler/dist/plugins/model.js'
 import * as parser from '@babel/parser'
 import traverse from '@babel/traverse'
 import generate from '@babel/generator'
