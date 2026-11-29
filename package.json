@@ -18,7 +18,7 @@
   ],
   "scripts": {
     "build": "pnpm build:js && pnpm build:dts",
-    "build:js": "esbuild src/index.ts --bundle --external:@geastack/compiler/plugin --minify --format=cjs --outfile=dist/index.cjs && esbuild src/index.ts --bundle --external:@geastack/compiler/plugin --format=esm --outfile=dist/index.js",
+    "build:js": "esbuild src/index.ts --bundle --external:@geastack/compiler/dist/plugins/model.js --minify --format=cjs --outfile=dist/index.cjs && esbuild src/index.ts --bundle --external:@geastack/compiler/dist/plugins/model.js --format=esm --outfile=dist/index.js",
     "build:dts": "tsc --declaration --emitDeclarationOnly --noCheck --outDir dist",
     "test": "node --import tsx --test tests/**/*.test.ts",
     "prepublishOnly": "pnpm build",
