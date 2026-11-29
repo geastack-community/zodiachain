@@ -2,9 +2,14 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import defaultPlugin, { geatscPlugin, zodiachainPlugin } from '../src/index'
 
-function transform(source: string) {
+function createTransformer() {
   const plugin = zodiachainPlugin().instantiate(new Map())
-  return plugin.transformSource?.({ fileName: 'src/index.ts', text: source }) ?? null
+  return (source: string, fileName = 'src/index.ts') =>
+    plugin.transformSource?.({ fileName, text: source }) ?? null
+}
+
+function transform(source: string) {
+  return createTransformer()(source)
 }
 
 describe('Gea import compatibility transform', () => {
@@ -64,6 +69,25 @@ describe('Gea import compatibility transform', () => {
 
     assert.ok(output)
     assert.equal((output.match(/@geastack\/core/g) ?? []).length, 2)
+  })
+
+  it('keeps transformation state isolated across files in one compiler instance', () => {
+    const transformFile = createTransformer()
+    const first = transformFile(
+      `import { Component } from '@geajs/core'`,
+      'src/first.ts',
+    )
+    const second = transformFile(
+      `import { Store } from '@geajs/core'`,
+      'src/second.ts',
+    )
+
+    assert.ok(first)
+    assert.ok(second)
+    assert.match(first, /Component/)
+    assert.doesNotMatch(first, /Store/)
+    assert.match(second, /Store/)
+    assert.doesNotMatch(second, /Component/)
   })
 
   it('leaves unrelated modules untouched', () => {
