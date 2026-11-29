@@ -1,6 +1,8 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import defaultPlugin, { geatscPlugin, zodiachainPlugin } from '../src/index'
+import { loadCliPlugins } from '@geastack/compiler/dist/plugins/load.js'
+import { fileURLToPath } from 'node:url'
 
 function createTransformer() {
   const plugin = zodiachainPlugin().instantiate(new Map())
@@ -16,6 +18,16 @@ describe('Gea import compatibility transform', () => {
   it('exports a factory recognized by the geatsc plugin loader', () => {
     assert.equal(geatscPlugin, zodiachainPlugin)
     assert.equal(defaultPlugin, zodiachainPlugin)
+  })
+
+  it('loads and validates the plugin through the real GeaStack CLI plugin loader', async () => {
+    const entry = fileURLToPath(new URL('../src/index.ts', import.meta.url))
+    const plugins = await loadCliPlugins([entry])
+    const loaded = plugins.find((plugin) => plugin.name === '@geastack-community/zodiachain')
+
+    assert.ok(loaded)
+    const instance = loaded.instantiate(new Map())
+    assert.equal(typeof instance.transformSource, 'function')
   })
 
   it('creates an instance with the required GeaStack compiler plugin hooks', () => {
