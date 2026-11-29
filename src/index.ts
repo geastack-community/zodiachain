@@ -52,7 +52,7 @@ export function zodiachainPlugin() {
                   exit(path) {
                     path.traverse({
                       ImportDeclaration(importPath) {
-                        import_decl_exit(importPath, state)
+                        import_decl_exit(importPath)
                       },
                     })
 
