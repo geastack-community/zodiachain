@@ -1,3 +1,4 @@
 export interface TraverseState {
-  filename: string;
+  filename: string
+  hasGeaImport: boolean
 }
