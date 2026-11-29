@@ -1,93 +1,146 @@
-import { inertPluginInstance, PluginOptions } from '@geastack/compiler/plugin'
+import { inertPluginInstance, type PluginOptions } from '@geastack/compiler/plugin'
 import * as parser from '@babel/parser'
 import traverse from '@babel/traverse'
 import generate from '@babel/generator'
 import * as t from '@babel/types'
-import { getImport, import_decl_enter, import_decl_exit, Specifier } from './import';
-import { class_decl } from './class';
-import { IMPORTS } from './data';
-import { importDeclaration } from '@babel/types';
+import { import_decl_enter, import_decl_exit } from './import'
+import { class_decl } from './class'
+import type { TraverseState } from './types'
 
 export function zodiachainPlugin() {
   return {
     name: '@geastack-community/zodiachain',
-    instantiate(options: PluginOptions) {
+    instantiate(_options: PluginOptions) {
       return {
         ...inertPluginInstance,
 
-        transform(source: string, id: string): string {
-          if (id.includes('node_modules')) {
-            return source
+        // GeaStack's compiler calls transformSource before TypeScript checks
+        // the file. A Vite-style transform(source, id) hook is not supported.
+        transformSource(input: { fileName: string; text: string }): string | null {
+          const { fileName, text: source } = input
+
+          if (fileName.includes('node_modules') || !source.includes('@geajs/core')) {
+            return null
+          }
+
+          const state: TraverseState = {
+            hasGeaImport: false,
+            specifiers: [],
+            defaultImports: [],
+            reactiveSuperClasses: [],
           }
 
           try {
             const ast = parser.parse(source, {
               sourceType: 'module',
-              plugins: ['typescript', 'jsx']
+              plugins: ['typescript', 'jsx'],
             })
 
-            traverse(ast, {
-              Program: {
-                enter(path, state) {
-                  let hasCalledImportDeclPre = false;
-
-                  path.traverse({
-                    ImportDeclaration(path, state) {
-                      hasCalledImportDeclPre = true;
-                      import_decl_enter(path, state);
-                    }
-                  }, state)
-
-                  if (!hasCalledImportDeclPre) {
-                    const filename = state.filename;
-                    IMPORTS.set(filename, {
-                      specifiers: [],
-                      require: {
-                        noreactive: false,
-                        reactive: false
-                      }
+            traverse(
+              ast,
+              {
+                Program: {
+                  enter(path) {
+                    path.traverse({
+                      ImportDeclaration(importPath) {
+                        import_decl_enter(importPath, state)
+                      },
                     })
-                  }
-                },
-                exit(path, state) {
-                  path.traverse({
-                    ImportDeclaration(path, state) {
-                      import_decl_exit(path, state);
+                  },
+
+                  exit(path) {
+                    path.traverse({
+                      ImportDeclaration(importPath) {
+                        import_decl_exit(importPath)
+                      },
+                    })
+
+                    const generatedSpecifiers: t.ImportSpecifier[] = []
+                    let reactiveLocal: t.Identifier | null = null
+                    if (state.reactiveSuperClasses.length > 0) {
+                      reactiveLocal = path.scope.generateUidIdentifier('ZodiaReactiveComponent')
+                      generatedSpecifiers.push(
+                        t.importSpecifier(
+                          t.cloneNode(reactiveLocal),
+                          t.identifier('ReactiveComponent'),
+                        ),
+                      )
+                      for (const superClass of state.reactiveSuperClasses) {
+                        if (superClass.node) superClass.replaceWith(t.cloneNode(reactiveLocal))
+                      }
                     }
-                  }, state);
 
-                  const filename = state.filename;
-                  const imports = getImport(filename);
-                  const specifiers: Specifier[] = [];
-                  if (imports.require.noreactive) specifiers.push(t.importSpecifier(t.identifier("Component"), t.identifier("Component")));
-                  if (imports.require.reactive) specifiers.push(t.importSpecifier(t.identifier("ReactiveComponent"), t.identifier("ReactiveComponent")));
-                  if (specifiers.length > 0) {
-                    const importNode = t.importDeclaration(
-                      specifiers,
-                      t.stringLiteral("@geastack/core")
-                    )
-                    path.node.body.unshift(importNode);
-                  }
-                }
+                    let defaultComponent: t.Identifier | null = null
+                    let defaultStore: t.Identifier | null = null
+                    if (state.defaultImports.length > 0) {
+                      defaultComponent = path.scope.generateUidIdentifier('ZodiaGeaComponent')
+                      defaultStore = path.scope.generateUidIdentifier('ZodiaGeaStore')
+                      generatedSpecifiers.push(
+                        t.importSpecifier(t.cloneNode(defaultComponent), t.identifier('Component')),
+                        t.importSpecifier(t.cloneNode(defaultStore), t.identifier('Store')),
+                      )
+                    }
+
+                    const additions: t.Statement[] = []
+                    if (generatedSpecifiers.length > 0) {
+                      additions.push(
+                        t.importDeclaration(
+                          generatedSpecifiers,
+                          t.stringLiteral('@geastack/core'),
+                        ),
+                      )
+                    }
+
+                    if (defaultComponent && defaultStore) {
+                      for (const local of state.defaultImports) {
+                        additions.push(
+                          t.variableDeclaration('const', [
+                            t.variableDeclarator(
+                              t.cloneNode(local),
+                              t.objectExpression([
+                                t.objectProperty(
+                                  t.identifier('Component'),
+                                  t.cloneNode(defaultComponent),
+                                ),
+                                t.objectProperty(
+                                  t.identifier('Store'),
+                                  t.cloneNode(defaultStore),
+                                ),
+                              ]),
+                            ),
+                          ]),
+                        )
+                      }
+                    }
+
+                    path.node.body.unshift(...additions)
+                  },
+                },
+
+                ClassDeclaration(classPath, currentState) {
+                  class_decl(classPath, currentState as TraverseState)
+                },
               },
+              null,
+              state,
+            )
 
-              ImportDeclaration(_path, _state) {
-              },
-
-              ClassDeclaration(path, state) {
-                class_decl(path, state);
-              }
-            }, null, { filename: id })
-
-            const output = generate(ast, {}, source)
-            return output.code
-
+            if (!state.hasGeaImport) return null
+            return generate(ast, {}, source).code
           } catch (error) {
-            console.error(`[@geastack-community/zodiachain] Babel transform error in ${id}:`, error)
-            return source
+            const message = error instanceof Error ? error.message : String(error)
+            throw new Error(
+              `[@geastack-community/zodiachain] Failed to transform ${fileName}: ${message}`,
+              { cause: error },
+            )
           }
-        }
+        },
       }
-    }
+    },
   }
 }
+
+// The GeaStack compiler's plugin loader recognizes a default export or the
+// named geatscPlugin factory.
+export const geatscPlugin = zodiachainPlugin
+export default zodiachainPlugin
