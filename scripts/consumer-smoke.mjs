@@ -57,6 +57,8 @@ try {
   // the compiler as a peer dependency prevents a second, incompatible copy
   // from being resolved from inside the plugin package.
   const consumerRequire = createRequire(join(consumer, 'package.json'))
+  const loadedPlugin = consumerRequire('@geastack-community/zodiachain')
+  assert.equal(loadedPlugin.name, '@geastack-community/zodiachain', 'CommonJS entry must expose a CLI-loadable plugin object')
   const pluginEntry = consumerRequire.resolve('@geastack-community/zodiachain')
   const pluginRequire = createRequire(pluginEntry)
   assert.equal(
