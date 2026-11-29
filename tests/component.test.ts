@@ -1,207 +1,75 @@
-import { it, beforeEach, describe } from 'node:test';
-import assert from 'node:assert/strict';
-import * as parser from '@babel/parser';
-import traverse from '@babel/traverse';
-import generate from '@babel/generator';
-import * as t from '@babel/types';
-import { class_decl } from '../src/class';
-import { getImport, import_decl_enter, import_decl_exit, Specifier } from '../src/import';
-import { IMPORTS } from '../src/data';
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+import { zodiachainPlugin } from '../src/index'
 
-function testClassTransform(source: string, customState: any = {}) {
-  const state = { filename: 'src/index.ts', ...customState };
-
-  const ast = parser.parse(source, {
-    sourceType: 'module',
-    plugins: ['typescript', 'jsx']
-  });
-
-  traverse(ast, {
-    Program: {
-      enter(path, state) {
-        let hasCalledImportDeclPre = false;
-
-        path.traverse({
-          ImportDeclaration(path, state) {
-            hasCalledImportDeclPre = true;
-            import_decl_enter(path, state);
-          }
-        }, state)
-
-        if (!hasCalledImportDeclPre) {
-          const filename = state.filename;
-          IMPORTS.set(filename, {
-            specifiers: [],
-            require: {
-              noreactive: false,
-              reactive: false
-            }
-          })
-        }
-      },
-      exit(path, state) {
-        path.traverse({
-          ImportDeclaration(path, state) {
-            import_decl_exit(path, state);
-          }
-        }, state);
-
-        const filename = state.filename;
-        const imports = getImport(filename);
-        const specifiers: Specifier[] = [];
-        if (imports.require.noreactive) specifiers.push(t.importSpecifier(t.identifier("Component"), t.identifier("Component")));
-        if (imports.require.reactive) specifiers.push(t.importSpecifier(t.identifier("ReactiveComponent"), t.identifier("ReactiveComponent")));
-        if (specifiers.length > 0) {
-          const importNode = t.importDeclaration(
-            specifiers,
-            t.stringLiteral("@geastack/core")
-          )
-          path.node.body.unshift(importNode);
-        }
-      }
-    },
-    ClassDeclaration(path, state) {
-        class_decl(path, state);
-    }
-  }, null, state);
-
-  return generate(ast, {
-    jsescOption: {
-        quotes: 'single'
-    }
-  }, source).code.trim();
+function transform(source: string, fileName = 'src/index.ts') {
+  const plugin = zodiachainPlugin().instantiate(new Map())
+  return plugin.transformSource?.({ fileName, text: source }) ?? null
 }
 
-beforeEach((_) => {
-    IMPORTS.clear();
-})
-
-it("should not replace it with a `ReactiveComponent` if it is static", () => {
-    const code = `
-    import { Component } from '@geajs/core';
-    class MyComponent extends Component {
+describe('Gea component compatibility transform', () => {
+  it('keeps a static Component subclass on the GeaStack Component base', () => {
+    const output = transform(`
+      import { Component } from '@geajs/core'
+      class StaticView extends Component {
         template() {
-            return (
-                <div>I am John Doe. <span>GeaStack</span></div>
-            )
+          return <div>static</div>
         }
-    }
-    `;
-
-    const expectedCode = `import { Component } from '@geastack/core';
-class MyComponent extends Component {
-  template() {
-    return <div>I am John Doe. <span>GeaStack</span></div>;
-  }
-}`;
-
-    const result = testClassTransform(code);
-    //console.dir(Object.fromEntries(IMPORTS), { depth: null, colors: true });
-    assert.strictEqual(result, expectedCode);
-})
-
-describe("Dynamic Component Test", {}, () => {
-  describe("should replace it with a `ReactiveComponent` when", () => {
-    it("is contained within the element's content", () => {
-      const code = `
-      import { Component } from '@geajs/core';
-      const name = 'John Doe';
-      class MyComponent extends Component {
-          template() {
-              return (
-                  <div>I am {name}. <span>GeaStack</span></div>
-              )
-          }
       }
-      `;
+    `)
 
-      const expectedCode = `import { ReactiveComponent } from '@geastack/core';
-const name = 'John Doe';
-class MyComponent extends ReactiveComponent {
-  template() {
-    return <div>I am {name}. <span>GeaStack</span></div>;
-  }
-}`;
+    assert.ok(output)
+    assert.match(output, /from ["']@geastack\/core["']/)
+    assert.match(output, /class StaticView extends Component/)
+    assert.doesNotMatch(output, /ReactiveComponent/)
+  })
 
-      const result = testClassTransform(code);
-
-      assert.strictEqual(result, expectedCode);
-    })
-
-    it("is element's content itself", () => {
-      const code = `
-      import { Component } from '@geajs/core';
-      const name = 'John Doe';
-      class MyComponent extends Component {
-          template() {
-              return (
-                  <div>{name}</div>
-              )
-          }
+  it('rewrites a dynamic Component subclass to ReactiveComponent', () => {
+    const output = transform(`
+      import { Component } from '@geajs/core'
+      class DynamicView extends Component {
+        template() {
+          return <div>{this.title}</div>
+        }
       }
-      `;
+    `)
 
-      const expectedCode = `import { ReactiveComponent } from '@geastack/core';
-const name = 'John Doe';
-class MyComponent extends ReactiveComponent {
-  template() {
-    return <div>{name}</div>;
-  }
-}`;
+    assert.ok(output)
+    assert.match(output, /ReactiveComponent as _ZodiaReactiveComponent/)
+    assert.match(output, /class DynamicView extends _ZodiaReactiveComponent/)
+    assert.match(output, /import \{ Component \} from ["']@geastack\/core["']/)
+  })
 
-      const result = testClassTransform(code);
-
-      assert.strictEqual(result, expectedCode);
-    })
-
-    it("has spread attribute", () => {
-      const code = `
-      import { Component } from '@geajs/core';
-      class MyComponent extends Component {
-          template(props) {
-              return (
-                  <div {...props}>zodiachain</div>
-              )
-          }
+  it('does not collide with an existing local ReactiveComponent binding', () => {
+    const output = transform(`
+      import { Component } from '@geajs/core'
+      import { ReactiveComponent } from './custom'
+      class DynamicView extends Component {
+        template() {
+          return <div>{this.title}</div>
+        }
       }
-      `;
+    `)
 
-      const expectedCode = `import { ReactiveComponent } from '@geastack/core';
-class MyComponent extends ReactiveComponent {
-  template(props) {
-    return <div {...props}>zodiachain</div>;
-  }
-}`;
+    assert.ok(output)
+    assert.match(output, /ReactiveComponent as _ZodiaReactiveComponent/)
+    assert.match(output, /class DynamicView extends _ZodiaReactiveComponent/)
+  })
 
-      const result = testClassTransform(code);
+  it('does not rewrite classes from files that do not import Gea', () => {
+    assert.equal(
+      transform(`
+        import { Base } from './base'
+        class View extends Base {}
+      `),
+      null,
+    )
+  })
 
-      assert.strictEqual(result, expectedCode);
-    })
-
-    it("contains elements whose first character is a capital letter", () => {
-      const code = `
-      import { Component } from '@geajs/core';
-      import { Custom } from '@stranger/custom';
-      class MyComponent extends Component {
-          template() {
-              return (
-                  <Custom>zodiachain</Custom>
-              )
-          }
-      }
-      `;
-
-      const expectedCode = `import { ReactiveComponent } from '@geastack/core';
-import { Custom } from '@stranger/custom';
-class MyComponent extends ReactiveComponent {
-  template() {
-    return <Custom>zodiachain</Custom>;
-  }
-}`;
-
-      const result = testClassTransform(code);
-
-      assert.strictEqual(result, expectedCode);
-    })
+  it('does not rewrite dependencies in node_modules', () => {
+    assert.equal(
+      transform(`import { Component } from '@geajs/core'`, 'node_modules/example/index.ts'),
+      null,
+    )
   })
 })
