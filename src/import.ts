@@ -64,7 +64,7 @@ export const import_decl_exit = (path: NodePath<t.ImportDeclaration>) => {
     if (t.isImportDefaultSpecifier(specifier)) return false
     if (t.isImportSpecifier(specifier)) {
       const imported = specifier.imported
-      return !(imported.type === 'Identifier' ? imported.name : imported.value)=== 'default'
+      return (imported.type === 'Identifier' ? imported.name : imported.value) !== 'default'
     }
     return true
   })
