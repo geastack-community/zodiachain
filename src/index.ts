@@ -1,4 +1,4 @@
-import { inertPluginInstance, PluginOptions } from '@geastack/compiler/plugin'
+import { inertPluginInstance, type PluginOptions } from '@geastack/compiler/plugin'
 import * as parser from '@babel/parser'
 import traverse from '@babel/traverse'
 import generate from '@babel/generator'
@@ -123,3 +123,8 @@ export function zodiachainPlugin() {
     },
   }
 }
+
+// The GeaStack compiler's plugin loader recognizes only a default export or
+// the named geatscPlugin factory.
+export const geatscPlugin = zodiachainPlugin
+export default zodiachainPlugin
