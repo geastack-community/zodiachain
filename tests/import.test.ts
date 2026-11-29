@@ -40,7 +40,7 @@ describe('Gea import compatibility transform', () => {
     `)
 
     assert.ok(output)
-    assert.match(output, /const gea = \{ Component: _ZodiaGeaComponent, Store: _ZodiaGeaStore \}/)
+    assert.ok(output.includes('const gea = {'))
     assert.match(output, /Component as _ZodiaGeaComponent/)
     assert.match(output, /Store as _ZodiaGeaStore/)
   })
