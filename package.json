@@ -1,7 +1,7 @@
 {
   "name": "@geastack-community/zodiachain",
   "version": "0.0.1",
-  "description": "Geajs to GeaStack",
+  "description": "Experimental Gea-to-GeaStack source compatibility plugin for the GeaStack compiler",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -25,13 +25,27 @@
   },
   "keywords": [
     "zodiachain",
-    "transpile",
     "geajs",
     "geastack",
-    "gea"
+    "geastack-community",
+    "compiler-plugin",
+    "migration",
+    "compatibility"
   ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/geastack-community/zodiachain.git"
+  },
+  "homepage": "https://github.com/geastack-community/zodiachain#readme",
+  "bugs": {
+    "url": "https://github.com/geastack-community/zodiachain/issues"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "license": "Apache-2.0",
   "devDependencies": {
