@@ -21,7 +21,8 @@
     "build:js": "esbuild src/index.ts --bundle --external:@geastack/compiler/plugin --minify --format=cjs --outfile=dist/index.cjs && esbuild src/index.ts --bundle --external:@geastack/compiler/plugin --format=esm --outfile=dist/index.js",
     "build:dts": "tsc --declaration --emitDeclarationOnly --noCheck --outDir dist",
     "test": "node --import tsx --test tests/**/*.test.ts",
-    "prepublishOnly": "pnpm build"
+    "prepublishOnly": "pnpm build",
+    "test:consumer": "node scripts/consumer-smoke.mjs"
   },
   "keywords": [
     "zodiachain",
