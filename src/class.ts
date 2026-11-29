@@ -15,14 +15,12 @@ export const class_decl = (path: NodePath<t.ClassDeclaration>, state: TraverseSt
       })
     }
 
-    if (
-      expression.isMemberExpression() &&
-      !expression.node.computed &&
-      expression.get('object').isIdentifier() &&
-      expression.get('property').isIdentifier({ name: 'Component' })
-    ) {
-      const localName = expression.get('object').node.name
-      return state.defaultImports.some((local) => local.name === localName)
+    if (expression.isMemberExpression() && !expression.node.computed) {
+      const objectPath = expression.get('object')
+      const propertyPath = expression.get('property')
+      if (objectPath.isIdentifier() && propertyPath.isIdentifier({ name: 'Component' })) {
+        return state.defaultImports.some((local) => local.name === objectPath.node.name)
+      }
     }
 
     return false
