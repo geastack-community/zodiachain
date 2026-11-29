@@ -1,6 +1,6 @@
-import { NodePath } from '@babel/traverse'
+import type { NodePath } from '@babel/traverse'
 import * as t from '@babel/types'
-import { TraverseState } from './types'
+import type { TraverseState } from './types'
 import { getImport, standardiseImportSpecifier } from './import'
 
 export const REACTIVE_COMPONENT_PLACEHOLDER = '__ZODIACHAIN_REACTIVE_COMPONENT__'
@@ -13,24 +13,24 @@ export const class_decl = (path: NodePath<t.ClassDeclaration>, state: TraverseSt
   let isReactive = false
   const imports = getImport(state.filename)
 
-  const identify = (name: string) => {
+  const identify = (name: string): 'component' | 'store' | 'other' | null => {
     for (const specifier of imports.specifiers) {
       const standardised = standardiseImportSpecifier(specifier)
       if (name !== standardised.localName) continue
 
-      if (standardised.importedName === 'Component') classType = 'component'
-      else if (standardised.importedName === 'Store') classType = 'store'
-      else classType = 'other'
-      return
+      if (standardised.importedName === 'Component') return 'component'
+      if (standardised.importedName === 'Store') return 'store'
+      return 'other'
     }
+    return null
   }
 
   if (superClass.isCallExpression()) {
     for (const arg of superClass.get('arguments')) {
-      if (arg.isIdentifier()) identify(arg.node.name)
+      if (arg.isIdentifier()) classType = identify(arg.node.name)
     }
   } else if (superClass.isIdentifier()) {
-    identify(superClass.node.name)
+    classType = identify(superClass.node.name)
   }
 
   if (classType !== 'component') return
@@ -62,12 +62,8 @@ export const class_decl = (path: NodePath<t.ClassDeclaration>, state: TraverseSt
   // account for every binding in the file.
   if (superClass.isCallExpression()) {
     for (const arg of superClass.get('arguments')) {
-      if (arg.isIdentifier()) {
-        const standardised = imports.specifiers.some((specifier) => {
-          const item = standardiseImportSpecifier(specifier)
-          return item.importedName === 'Component' && item.localName === arg.node.name
-        })
-        if (standardised) arg.replaceWith(t.identifier(REACTIVE_COMPONENT_PLACEHOLDER))
+      if (arg.isIdentifier() && identify(arg.node.name) === 'component') {
+        arg.replaceWith(t.identifier(REACTIVE_COMPONENT_PLACEHOLDER))
       }
     }
   } else if (superClass.isIdentifier()) {
