@@ -45,6 +45,21 @@ describe('Gea import compatibility transform', () => {
     assert.match(output, /Store as _ZodiaGeaStore/)
   })
 
+  it('rejects type-only default imports instead of creating a runtime facade', () => {
+    assert.throws(
+      () => transform(`import type gea from '@geajs/core'`),
+      /Type-only default imports from @geajs\\/core are not supported/,
+    )
+  })
+
+  it('preserves supported type-only named imports', () => {
+    const output = transform(`import type { Component } from '@geajs/core'`)
+
+    assert.ok(output)
+    assert.match(output, /import type \\{ Component \\} from ["']@geastack\\/core["']/)
+    assert.doesNotMatch(output, /const _?gea =/)
+  })
+
   it('rejects namespace imports because the two module namespaces differ', () => {
     assert.throws(
       () => transform(`import * as gea from '@geajs/core'`),
