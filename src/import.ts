@@ -23,6 +23,7 @@ export function standardiseImportSpecifier(specifier: Specifier): StandardisedIm
     case 'ImportNamespaceSpecifier':
       return { importedName: '*', localName: specifier.local.name }
   }
+  throw new TypeError('Unknown import specifier')
 }
 
 export const import_decl_enter = (path: NodePath<t.ImportDeclaration>, state: TraverseState) => {
@@ -53,7 +54,7 @@ export const import_decl_enter = (path: NodePath<t.ImportDeclaration>, state: Tr
   }
 }
 
-export const import_decl_exit = (path: NodePath<t.ImportDeclaration>, state: TraverseState) => {
+export const import_decl_exit = (path: NodePath<t.ImportDeclaration>) => {
   if (path.node.source.value !== '@geajs/core') return
 
   path.node.source.value = '@geastack/core'
@@ -63,7 +64,7 @@ export const import_decl_exit = (path: NodePath<t.ImportDeclaration>, state: Tra
     if (t.isImportDefaultSpecifier(specifier)) return false
     if (t.isImportSpecifier(specifier)) {
       const imported = specifier.imported
-      return !(imported.type === 'Identifier' ? imported.name : imported.value).includes('default')
+      return !(imported.type === 'Identifier' ? imported.name : imported.value)=== 'default'
     }
     return true
   })
@@ -71,5 +72,4 @@ export const import_decl_exit = (path: NodePath<t.ImportDeclaration>, state: Tra
   // A default import is represented by a generated { Component, Store }
   // facade at Program exit. Remove the now-empty original declaration.
   if (hadSpecifiers && path.node.specifiers.length === 0) path.remove()
-  void state
 }
