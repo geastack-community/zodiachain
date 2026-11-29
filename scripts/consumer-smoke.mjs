@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -27,13 +27,12 @@ try {
   const tarball = (await readdir(temp)).find((name) => name.endsWith('.tgz'))
   assert.ok(tarball, 'pnpm pack must produce a package tarball')
 
-  const rootManifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
   const consumer = join(temp, 'consumer')
   const source = join(consumer, 'src')
   const output = join(consumer, 'dist')
   const packagePath = join(temp, tarball)
 
-  await import('node:fs/promises').then(({ mkdir }) => mkdir(source, { recursive: true }))
+  await mkdir(source, { recursive: true })
   await writeFile(
     join(consumer, 'package.json'),
     JSON.stringify({
