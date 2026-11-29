@@ -57,6 +57,7 @@ Changing an import does not reproduce the original package's runtime semantics. 
 pnpm install --frozen-lockfile
 pnpm build
 pnpm test
+pnpm run test:consumer
 ```
 
 ## Project status

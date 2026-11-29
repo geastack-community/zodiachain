@@ -18,10 +18,11 @@
   ],
   "scripts": {
     "build": "pnpm build:js && pnpm build:dts",
-    "build:js": "esbuild src/index.ts --bundle --external:@geastack/compiler/plugin --minify --format=cjs --outfile=dist/index.cjs && esbuild src/index.ts --bundle --external:@geastack/compiler/plugin --format=esm --outfile=dist/index.js",
+    "build:js": "esbuild src/index.ts --bundle --external:@geastack/compiler/dist/plugins/model.js --minify --format=cjs --outfile=dist/index.bundle.cjs && node scripts/write-cjs-entry.mjs && esbuild src/index.ts --bundle --external:@geastack/compiler/dist/plugins/model.js --format=esm --outfile=dist/index.js",
     "build:dts": "tsc --declaration --emitDeclarationOnly --noCheck --outDir dist",
     "test": "node --import tsx --test tests/**/*.test.ts",
-    "prepublishOnly": "pnpm build"
+    "prepublishOnly": "pnpm build",
+    "test:consumer": "node scripts/consumer-smoke.mjs"
   },
   "keywords": [
     "zodiachain",
@@ -57,9 +58,11 @@
     "@geajs/core": "^1.5.1",
     "tsx": "^4.0.0",
     "esbuild": "^0.28.2",
-    "typescript": "5.9.3"
-  },
-  "dependencies": {
+    "typescript": "5.9.3",
     "@geastack/compiler": "^1.0.46"
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "@geastack/compiler": "^1.0.69"
   }
 }
